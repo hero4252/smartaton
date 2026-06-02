@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 모바일 환경 최적화 (자동 확대 방지) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>스마트 항로표지 장비용품 상태 진단 시스템</title>
+    <style>
+        /* [밝은 테마 및 프리미엄 UI/UX] */
+        :root {
+            --primary: #2563eb;
+            --primary-light: #3b82f6;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --card-bg: rgba(255, 255, 255, 0.88);
+            --text-main: #0f172a;
+            --text-sub: #334155;
+            --text-guide: #475569;
+            --input-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8fafc;
+            /* 배경화면 투명도 조절로 원본 이미지 색감 유지 */
+            background-image: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.4)), url('lighthouse.jpg.jpg');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+        }
+
+        /* 500px 완전 락(Lock) 컨테이너 */
+        #app-container {
+            max-width: 500px;
+            width: 100%;
+            min-height: 100vh;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 반응형 헤더 (배경에 묻히지 않도록 화이트 박스 처리) */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 1);
+            margin-bottom: 4px;
+            gap: 8px;
+        }
+
+        .header h1 {
+            margin: 0;
+            /* 글자수 증가에 따른 텍스트 잘림 방지 (글자크기 및 자간 1줄 최적화) */
+            font-size: clamp(0.7rem, 3.2vw, 1.05rem);
+            font-weight: 900;
+            color: #0f172a;
+            flex: 1;
+            white-space: nowrap;
+            letter-spacing: -0.6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 매뉴얼 버튼 */
+        .btn-manual {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: 1px solid #047857;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+            font-weight: 900;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+            transition: transform 0.1s;
+        }
+        .btn-manual:active { transform: scale(0.95); }
+
+        /* 카드 템플릿 디자인 */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 1);
+        }
+
+        .card-title {
+            font-size: clamp(1rem, 4vw, 1.15rem);
+            font-weight: 800;
+            color: #1d4ed8;
+            margin-top: 0;
+            margin-bottom: 16px;
+            border-bottom: 2px solid rgba(37, 99, 235, 0.1);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        /* 입력 그룹 */
+        .input-group {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-size: clamp(0.85rem, 3.5vw, 0.95rem);
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #334155;
+            letter-spacing: -0.3px;
+        }
+
+        /* iOS 자동확대 방지를 위해 font-size 16px 고정 */
+        .input-group input[type="number"], 
+        .input-group select {
+            width: 100%;
+            height: 48px;
+            padding: 0 10px; 
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background-color: var(--input-bg);
+            color: #0f172a;
+            font-size: 16px; 
+            font-weight: 600;
+            letter-spacing: -0.5px; 
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        
+        .input-group input[type="number"]:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        /* 콤보박스 디자인 */
+        .input-group select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 16px;
+            padding-right: 28px; 
+            cursor: pointer;
+        }
+
+        /* 가이드 말풍선 */
+        .helper-text {
+            font-size: clamp(0.75rem, 3vw, 0.8rem);
+            color: var(--text-guide);
+            margin-top: 6px;
+            margin-bottom: 8px;
+            padding: 10px 12px 10px 30px; 
+            text-indent: -20px; 
+            background: rgba(37, 99, 235, 0.05);
+            border-left: 3px solid var(--primary-light);
+            border-radius: 6px;
+            white-space: normal;
+            word-break: keep-all;
+            line-height: 1.4;
+            letter-spacing: -0.3px;
+        }
+
+        /* 가변 그리드 */
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 6px; }
+        .grid-weather { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; width: 100%; margin-bottom: 6px; }
+
+        /* 토글 스위치 */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f1f5f9;
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            z-index: 99999 !important; 
+            pointer-events: auto !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            gap: 8px;
+        }
+
+        .toggle-container span.toggle-label {
+            font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+            font-weight: 700;
+            color: #1e293b;
+            flex: 1;
+            line-height: 1.4;
+            word-break: keep-all;
+            letter-spacing: -0.5px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 46px;
+            height: 26px;
+            background-color: #cbd5e1;
+            border-radius: 20px;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 22px;
+            height: 22px;
+            background-color: white;
+            border-radius: 50%;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input[type="checkbox"] { display: none; }
+        input[type="checkbox"]:checked + .toggle-container { border-color: var(--primary-light); background: rgba(59, 130, 246, 0.05); }
+        input[type="checkbox"]:checked + .toggle-container .toggle-switch { background-color: var(--primary-light); }
+        input[type="checkbox"]:checked + .toggle-container .toggle-switch::after { transform: translateX(20px); }
+
+        /* 버튼류 */
+        .btn-gps {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: clamp(0.9rem, 4vw, 1rem);
+            font-weight: bold;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #ffffff;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: clamp(1.05rem, 4.5vw, 1.2rem);
+            font-weight: 900;
+            margin-top: 10px;
+            box-shadow: 0 6px 16px rgba(34, 197, 94, 0.3);
+            pointer-events: auto !important;
+            transition: transform 0.1s;
+            letter-spacing: -0.5px;
+        }
+        .btn-submit:active { transform: scale(0.97); }
+
+        /* 결과 패널 */
+        #result-container {
+            display: none;
+            background: rgba(255, 255, 255, 0.98);
+            border: 2px solid var(--success);
+        }
+
+        .result-box { text-align: center; padding: 10px 0; }
+        
+        .ocv-text {
+            font-size: clamp(2.5rem, 8vw, 3rem);
+            font-weight: 900;
+            color: var(--warning);
+            margin: 8px 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: clamp(0.9rem, 3.5vw, 1.05rem);
+            margin-bottom: 16px;
+        }
+        .status-safe { background-color: #d1fae5; color: #059669; border: 1px solid #10b981; }
+        .status-danger { background-color: #fee2e2; color: #dc2626; border: 1px solid #ef4444; }
+
+        .divider { border-top: 2px dashed #cbd5e1; margin: 20px 0; }
+
+        .time-result { font-size: clamp(0.95rem, 4vw, 1.05rem); font-weight: 700; margin: 10px 0; color: #475569; letter-spacing: -0.5px; line-height: 1.4; }
+        .time-highlight { font-size: clamp(1.4rem, 6vw, 1.8rem); font-weight: 900; color: #2563eb; }
+        .time-highlight-lan { font-size: clamp(1.4rem, 6vw, 1.8rem); font-weight: 900; color: #d97706; }
+        .time-sub { font-size: 0.9rem; color: #64748b; font-weight: 600; display: block; margin-top: 4px; }
+
+        .detail-log {
+            background-color: #f1f5f9;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #475569;
+            text-align: left;
+            margin-top: 16px;
+            line-height: 1.5;
+            border: 1px solid #e2e8f0;
+            word-break: break-all;
+        }
+
+        /* 매뉴얼 모달 */
+        #manual-modal {
+            display: none !important;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 999999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            border-radius: 16px;
+            padding: 20px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+        .modal-title { font-size: 1.25rem; font-weight: 900; color: #0f172a; margin: 0; letter-spacing: -0.5px;}
+        .modal-close { background: none; border: none; color: #64748b; font-size: 2.2rem; cursor: pointer; line-height: 1; padding: 0; }
+        
+        .manual-section-title { color: #1d4ed8; font-weight: 800; font-size: 1.1rem; margin: 20px 0 10px 0; background: #eff6ff; padding: 8px 12px; border-radius: 6px; letter-spacing: -0.5px;}
+        .modal-body p { font-size: 0.9rem; line-height: 1.5; color: #334155; margin-bottom: 12px; word-break: keep-all; }
+        .modal-body ol { padding-left: 20px; color: #334155; font-size: 0.9rem; line-height: 1.6; word-break: keep-all; }
+        .modal-body li { margin-bottom: 12px; }
+        .modal-body strong { color: #0f172a; font-weight: 800; }
+        .modal-body .highlight { background-color: #fef08a; padding: 2px 4px; border-radius: 4px; font-weight: bold; }
+        .manual-example { margin-top: 6px; padding-left: 10px; border-left: 3px solid #cbd5e1; color: #64748b; font-size: 0.8rem; line-height: 1.4; }
+
+        #location-text {
+            margin-bottom: 14px;
+            word-break: keep-all;
+            background: #d1fae5;
+            padding: 14px 12px;
+            border-radius: 8px;
+            line-height: 1.5;
+            display: none;
+            border: 1px solid #a7f3d0;
+        }
+
+        #manual-weather-section { display: none; flex-direction: column; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="header">
+        <h1>🧭 스마트 항로표지 장비용품 상태 진단 시스템</h1>
+        <button class="btn-manual" onclick="openModal()">사용자 매뉴얼</button>
+    </div>
+
+    <!-- 1카드 - 위치 및 기상 환경 -->
+    <div class="card">
+        <h2 class="card-title">📍 1. 현장 위치 및 기상 연동</h2>
+        <button class="btn-gps" onclick="getLocationAndWeather()">📌 현재 위치 GPS 자동 연동하기</button>
+        <div id="location-text"></div>
+        
+        <div class="input-group">
+            <label>수동 지역 선택 <span style="color:#dc2626; font-weight:900;">(GPS 실패 시)</span></label>
+            <select id="backup-location">
+                <option value="">해안가 행정구역을 선택하세요</option>
+            </select>
+            <div class="helper-text">💡 스마트폰 통신이 원활하지 않을 때, 점검 장소와 가장 가까운 행정구역을 직접 선택해 주세요.</div>
+        </div>
+
+        <input type="checkbox" id="manual-weather-toggle" onchange="toggleWeatherInput()">
+        <label for="manual-weather-toggle" class="toggle-container">
+            <span class="toggle-label">통신 불가 지역 점검 시 <span style="color:#dc2626; font-weight:900;">(기상 수동 입력)</span></span>
+            <div class="toggle-switch"></div>
+        </label>
+
+        <!-- 비대칭 그리드로 날씨 텍스트 잘림 원천 차단 -->
+        <div id="manual-weather-section">
+            <div class="grid-weather">
+                <div class="input-group" style="margin-bottom: 0;">
+                    <label>현장 기온 (℃)</label>
+                    <input type="number" id="manual-temp" value="25">
+                </div>
+                <div class="input-group" style="margin-bottom: 0;">
+                    <label>현재 하늘 상태</label>
+                    <select id="manual-weather">
+                        <option value="1.0">☀️ 맑음(일조량 최고)</option>
+                        <option value="0.5">⛅ 구름많음(일조 보통)</option>
+                        <option value="0.1">☁️ 흐림/비/눈(일조 부족)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="helper-text">💡 현장 온도계 수치(또는 체감 온도)를 적고, 해당하는 하늘 상태를 선택해 주세요.</div>
+        </div>
+    </div>
+
+    <!-- 2카드 - 충전 시스템 및 실측값 -->
+    <div class="card">
+        <h2 class="card-title">🔌 2. 충전 시스템 및 실측 데이터 입력</h2>
+        
+        <input type="checkbox" id="controller-status" checked>
+        <label for="controller-status" class="toggle-container" style="margin-bottom: 4px;">
+            <span class="toggle-label">충방전조절기 가동 상태 <span style="color:#dc2626; font-weight:900;">(정상 연결됨)</span></span>
+            <div class="toggle-switch"></div>
+        </label>
+        <div class="helper-text" style="margin-bottom:16px;">
+            💡 <strong>[목적 및 이유]</strong> 태양광 충전 중에는 배터리 전압이 일시적으로 높게 측정되는 '거품 전압'이 발생하므로 이를 수학적으로 차감하기 위해 켜두어야 합니다.<br>
+            💡 <strong>[ON(파란색)] 사용예시:</strong> 조절기가 정상 가동 중이며 낮 시간대 태양광 충전이 유입되고 있을 때 켭니다.<br>
+            💡 <strong>[OFF(회색)] 사용예시:</strong> 점검을 위해 태양광 전선을 분리했거나, 충전이 안 되는 야간이거나, 조절기 전원을 차단했을 때 끕니다 (거품 차감 연산 전면 생략).
+        </div>
+
+        <div class="grid-2">
+            <div class="input-group" style="margin-bottom:0;">
+                <label>태양전지 1장 용량 (W)</label>
+                <input type="number" id="panel-w" placeholder="예: 50">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>설치된 수량 (개)</label>
+                <input type="number" id="panel-qty" placeholder="예: 2">
+            </div>
+        </div>
+        <div class="helper-text">💡 패널 명판에 적힌 정격 출력(W) 숫자와, 설치된 태양광 패널의 총 개수를 기입하세요.</div>
+
+        <div class="grid-2">
+            <div class="input-group" style="margin-bottom:0;">
+                <label>설치 방위 (바라보는 방향)</label>
+                <select id="panel-dir">
+                    <option value="1.0">정남향(최적 효율)</option>
+                    <option value="0.9">남동/남서향</option>
+                    <option value="0.75">동/서향</option>
+                    <option value="0.4">북향(효율 최저)</option>
+                </select>
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>설치 기울기 각도</label>
+                <select id="panel-angle">
+                    <option value="1.0">표준(30°~45°)</option>
+                    <option value="0.85">평평함(0°~15°)</option>
+                    <option value="0.8">경사짐(50° 이상)</option>
+                </select>
+            </div>
+        </div>
+        <div class="helper-text">💡 현장에 설치된 태양광 패널이 바라보는 방향과 기울어진 형태를 선택하세요.</div>
+
+        <div class="input-group" style="margin-bottom:6px;">
+            <label>축전지(배터리) 정격용량 (Ah)</label>
+            <input type="number" id="battery-ah" placeholder="예: 100">
+        </div>
+        <div class="helper-text">
+            💡 배터리 라벨에 적힌 Capacity(Ah) 숫자를 적어주세요.<br>
+            💡 <strong>직렬연결 예시:</strong> 12V 100Ah 2개를 24V로 묶은 경우, 용량 변동 없이 그대로 <strong>'100'</strong> 입력<br>
+            💡 <strong>병렬연결 예시:</strong> 12V 100Ah 2개를 12V로 묶은 경우, 용량을 두 배로 더해서 <strong>'200'</strong> 입력
+        </div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="input-group" style="margin-bottom:0;">
+                <label>가동 중 측정 전압 (V)</label>
+                <input type="number" step="0.01" id="measured-v" placeholder="예: 12.8">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>현재 방전 전류 (A)</label>
+                <input type="number" step="0.01" id="measured-a" placeholder="예: 0.5">
+            </div>
+        </div>
+        <div class="helper-text">💡 결선을 분리하지 않은 상태로 측정한 실시간 전압(V)과 방전 전류(A)를 기입하세요.</div>
+
+        <div class="grid-2" style="margin-top: 10px;">
+            <div class="input-group" style="margin-bottom:0;">
+                <label>케이블 배선 규격 (sq)</label>
+                <select id="cable-sq">
+                    <option value="2.5">2.5sq(표준)</option>
+                    <option value="4.0">4.0sq(굵음)</option>
+                    <option value="6.0">6.0sq(매우 굵음)</option>
+                </select>
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>케이블 배선 길이 (m)</label>
+                <input type="number" id="cable-l" placeholder="예: 15">
+            </div>
+        </div>
+        <div class="helper-text">💡 배터리함에서 등탑 꼭대기 등명기까지 이어지는 전선의 굵기와 길이를 확인하세요.</div>
+    </div>
+
+    <!-- 3카드 - 부하 설정 및 마스터 진단 -->
+    <div class="card">
+        <h2 class="card-title">💡 3. 장비 소비전력 및 최종 진단</h2>
+        
+        <div class="grid-2">
+            <div class="input-group" style="margin-bottom:0;">
+                <label>등명기 전력 (W)</label>
+                <input type="number" id="lantern-w" placeholder="예: 10">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>등질 (점등 패턴)</label>
+                <select id="lantern-char" onchange="toggleCustomDuty()">
+                    <option value="100">F (부동광 100%)</option>
+                    <option value="50">Iso (명암광 50%)</option>
+                    <option value="25" selected>Fl 4s (단섬광 25%)</option>
+                    <option value="10">Fl 5s (단섬광 10%)</option>
+                    <option value="16.6">Fl 6s (단섬 16.6%)</option>
+                    <option value="20">Fl(2) 5s (군섬 20%)</option>
+                    <option value="16.6">Fl(2) 6s (군섬 16.6%)</option>
+                    <option value="16.6">Mo(U) 15s (모스 16.6%)</option>
+                    <option value="30">Q (급섬광 30%)</option>
+                    <option value="custom">직접 비율 입력</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- 수동 점등비율 입력칸 (custom 선택 시에만 표시됨) -->
+        <div class="input-group" id="custom-duty-wrapper" style="display:none; margin-top:10px; margin-bottom:0;">
+            <label>수동 점등비율 (%)</label>
+            <input type="number" id="lantern-duty-manual" value="25" placeholder="예: 25" style="border-color:#d97706;">
+        </div>
+
+        <div class="helper-text" style="margin-top:6px;">
+            💡 등명기 명판의 소비전력을 기입하세요.<br>
+            💡 <strong>[중요] 등질(점등 패턴):</strong> 현장에 설치된 등명기의 등질을 선택하면 부하량이 자동으로 산출됩니다. 목록에 없다면 '직접 비율 입력'을 선택해 수동으로 적어주세요.
+        </div>
+
+        <label style="font-size: clamp(0.85rem, 3.5vw, 0.95rem); font-weight: 700; color: #334155; margin-top:16px; margin-bottom:8px; display:block; letter-spacing:-0.3px;">
+            추가 설치 장비 소비전력 <span style="color:#dc2626; font-weight:900;">(해당 장비가 없으면 '0' 유지)</span>
+        </label>
+        <div class="grid-3">
+            <div class="input-group" style="margin-bottom:0;">
+                <label style="font-size:0.75rem; color:#475569; text-align:center;">RTU 전력(W)</label>
+                <input type="number" id="rtu-w" placeholder="W" value="0" style="text-align:center;">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label style="font-size:0.75rem; color:#475569; text-align:center;">AIS 전력(W)</label>
+                <input type="number" id="ais-w" placeholder="W" value="0" style="text-align:center;">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label style="font-size:0.75rem; color:#475569; text-align:center;">Racon(W)</label>
+                <input type="number" id="racon-w" placeholder="W" value="0" style="text-align:center;">
+            </div>
+        </div>
+        <div class="helper-text" style="margin-top:6px;">💡 각 추가 장비의 명판 전력값을 기입하세요. (예: RTU가 5W면 왼쪽 칸에 '5' 입력)</div>
+
+        <label style="font-size: clamp(0.85rem, 3.5vw, 0.95rem); font-weight: 700; color: #334155; margin-top:16px; margin-bottom:8px; display:block; letter-spacing:-0.3px;">
+            전원시스템 설계 기준 (목표 생존 시간)
+        </label>
+        <div class="grid-2">
+            <div class="input-group" style="margin-bottom:0;">
+                <label style="font-size:0.8rem; color:#475569;">야간 점등시간 (시간)</label>
+                <input type="number" id="night-hours" value="12" placeholder="12">
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label style="font-size:0.8rem; color:#475569;">설계 부조일수 (일)</label>
+                <input type="number" id="no-sun-days" value="3" placeholder="3">
+            </div>
+        </div>
+        <div class="helper-text" style="margin-top:6px; margin-bottom:16px;">
+            💡 항로표지 표준 기준인 <strong>야간 12시간 점등</strong> 및 흐린 날 배터리만으로 버텨야 하는 <strong>부조일수 3일</strong>이 기본 적용되어 있습니다.
+        </div>
+
+        <button class="btn-submit" onclick="executeDiagnosis()">⚡ 스마트 장비 진단 시작하기</button>
+    </div>
+
+    <!-- 결과 컨테이너 -->
+    <div id="result-container" class="card">
+        <h2 class="card-title" style="color: #059669; justify-content: center; border-bottom: none; margin-bottom: 0;">✅ 진단 결과 보고서</h2>
+        <div class="result-box">
+            <p style="margin:0; font-size:1.05rem; font-weight:700; color: #475569;">최종 보정된 배터리 '순수 개로전압(OCV)'</p>
+            <div class="ocv-text"><span id="res-ocv">0.00</span> V</div>
+            <div id="res-status" class="status-badge">상태 판정 중...</div>
+            
+            <div class="divider"></div>
+            
+            <div class="time-result">
+                📌 종합 부하 시스템 안전 가동 시간<br>
+                <span class="time-highlight" id="res-sys-time">0</span> <span style="font-size:1.2rem; font-weight:700; color:#475569;">시간</span>
+                <span class="time-sub" id="res-sys-days">(약 0일 야간 버팀)</span>
+                <!-- 부조일수 판정 결과 표출 영역 -->
+                <div id="res-sys-eval" style="margin-top:8px; padding-top:6px; border-top:1px dashed #cbd5e1;"></div>
+            </div>
+            <div class="divider"></div>
+            <div class="time-result">
+                🔋 등명기 단독 안전 가동 시간<br>
+                <span class="time-highlight-lan" id="res-lan-time">0</span> <span style="font-size:1.2rem; font-weight:700; color:#475569;">시간</span>
+                <span class="time-sub" id="res-lan-days">(약 0일 야간 버팀)</span>
+            </div>
+        </div>
+        <div class="detail-log" id="res-log"></div>
+    </div>
+</div>
+
+<!-- 사용자 매뉴얼 모달 -->
+<div id="manual-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">📖 상세 사용자 매뉴얼</h2>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="manual-section-title">🧐 1. 시스템의 목적과 원리</div>
+            <p>기존에는 배터리의 정확한 건강 상태(개로전압, OCV)를 확인하기 위해 태양광 패널과 장비의 결선을 모두 분리해야 하는 번거로움과 단락 사고 위험이 있었습니다.</p>
+            <p>본 앱은 <strong>"항로표지 전원시스템 설계(표준 교재)"</strong> 이론을 기반으로, <strong>결선을 유지한 채 측정한 실시간 측정값만으로 배터리의 진짜 전압을 과학적으로 역산</strong>하여 야간 방전 사고를 예방합니다.</p>
+            <ul>
+                <li><strong>원리 1. 거품 전압(충전 상승분, ΔV) 제거:</strong> 낮에 태양광 발전 전력이 유입되면 실제보다 전압이 높게 측정되는 '거품'을 기상/각도/용량 데이터를 바탕으로 계산해 차감합니다.</li>
+                <li><strong>원리 2. 왕복 선로 손실(전압강하) 복원:</strong> 직류(DC) 특성상 배터리에서 등탑까지 왕복 회로에서 발생하는 전압강하를 공식으로 찾아내어 다시 더해줍니다.</li>
+                <li><strong>원리 3. 등질(Duty Cycle)에 따른 부하 산정:</strong> 등명기가 깜빡이는 비율(예: Fl 4s의 경우 25%)을 입력받아 실제 소모되는 평균 부하량을 산출하여 생존 시간을 정밀하게 예측합니다.</li>
+                <li><strong>원리 4. 겨울철 저온 용량 감소 적용:</strong> 납축전지는 25℃ 미만일 때 1℃ 하락 시마다 용량이 약 0.8%씩 감소하는 현상을 반영하여 안전 마진을 자동으로 축소 계산합니다.</li>
+                <li><strong>원리 5. 부조일수 충족 여부 진단:</strong> 현 배터리의 잔여 가동 시간이 설계 기준인 '부조일수(기본 3일)'를 통과하는지 안전 여부를 판정합니다.</li>
+            </ul>
+
+            <div class="manual-section-title">📝 2. 단계별 상세 사용 절차</div>
+            <ol>
+                <li>
+                    <strong>📍 위치 및 기상 연동:</strong> <span class="highlight">[현재 위치 GPS 연동]</span>을 눌러 기상청 날씨를 불러옵니다. 통신이 안 될 경우 수동 입력 스위치를 켜고 직접 온도를 기입합니다.
+                </li>
+                <li>
+                    <strong>🔌 충전 시스템 정보:</strong> 명판의 태양전지 용량(W)과 개수, 배터리 용량(Ah)을 입력합니다. (※ 배터리 병렬연결 시 용량을 모두 더해서 기입)
+                </li>
+                <li>
+                    <strong>⚡ 실측값 입력:</strong> 조절기 결선 상태 그대로 테스터기를 찍어 전압(V)과 방전 전류(A)를 기입합니다.
+                </li>
+                <li>
+                    <strong>⚙️ 조절기 상태 스위치:</strong> 대낮에 태양광 충전이 들어오고 있다면 스위치를 <strong>ON(파란색)</strong>으로 두고, 야간이거나 전선을 뺐다면 <strong>OFF(회색)</strong>로 끕니다.
+                </li>
+                <li>
+                    <strong>💡 장비 전력 & 등질 선택:</strong> 등명기와 기타 장비 전력을 적습니다. <strong>특히 등명기는 콤보박스에서 현장에 맞는 '등질(점등 패턴)'을 선택해야 부하가 정확히 산출됩니다.</strong>
+                </li>
+            </ol>
+
+            <div class="manual-section-title">📊 3. 진단 결과 해석 방법</div>
+            <p><strong>[배터리 상태 판정 기준]</strong><br>
+            계산된 순수 개로전압(OCV)이 시스템 정격에 따라 <strong>12V 기준 11.8V 이하</strong>이거나 <strong>24V 기준 23.6V 이하</strong>일 경우, 진동 경고음과 함께 붉은색 <span class="highlight">[위험]</span> 판정이 뜹니다. 이는 즉각 교체가 필요한 상태입니다.</p>
+            <p><strong>[생존 시간 분석 및 부조일수 판정]</strong><br>
+            산출된 가동 시간과 함께, 야간 운영 시간을 기준으로 <strong>"며칠 밤을 버틸 수 있는지"</strong>를 계산합니다. 이 버팀 기간이 <strong>목표 부조일수(기본 3일)에 미달할 경우 배터리 용량 증설을 경고</strong>합니다.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 🚨 [필수 설정] 기상청 API 인증키 입력 🚨
+    // 공공데이터포털에서 발급받은 "일반 인증키(Decoding)"를 아래에 넣으세요.
+    // ==========================================
+    const KMA_API_KEY = "6c01e4e2db945fded1e55acf0f5c6c5973751292ae178862bfa6b6b3331436bc";
+
+    let apiWeatherData = null;
+
+    const locations = [
+        "[강원] 강릉시", "[강원] 고성군", "[강원] 동해시", "[강원] 삼척시", "[강원] 속초시", "[강원] 양양군",
+        "[경기] 김포시", "[경기] 시흥시", "[경기] 안산시", "[경기] 평택시", "[경기] 화성시",
+        "[경남] 거제시", "[경남] 고성군", "[경남] 남해군", "[경남] 사천시", "[경남] 창원시", "[경남] 통영시", "[경남] 하동군",
+        "[경북] 경주시", "[경북] 독도", "[경북] 영덕군", "[경북] 울릉군", "[경북] 울진군", "[경북] 포항시", "[경북] 호미곶",
+        "[부산] 강서구", "[부산] 기장군", "[부산] 남구", "[부산] 사하구", "[부산] 서구", "[부산] 수영구", "[부산] 영도구", "[부산] 중구", "[부산] 해운대구",
+        "[울산] 동구", "[울산] 북구", "[울산] 울주군",
+        "[인천] 옹진군", "[인천] 중구",
+        "[전남] 강진군", "[전남] 고흥군", "[전남] 광양시", "[전남] 목포시", "[전남] 무안군", "[전남] 보성군", "[전남] 순천시", "[전남] 신안군", "[전남] 여수시", "[전남] 영광군", "[전남] 영암군", "[전남] 완도군", "[전남] 장흥군", "[전남] 진도군", "[전남] 함평군", "[전남] 해남군",
+        "[전북] 고창군", "[전북] 군산시", "[전북] 김제시", "[전북] 부안군",
+        "[제주] 서귀포시", "[제주] 제주시",
+        "[충남] 당진시", "[충남] 보령시", "[충남] 서산시", "[충남] 서천군", "[충남] 태안군", "[충남] 홍성군"
+    ];
+
+    window.onload = () => {
+        const selectBox = document.getElementById('backup-location');
+        locations.sort().forEach(loc => {
+            const option = document.createElement('option');
+            option.value = loc; option.textContent = loc;
+            selectBox.appendChild(option);
+        });
+    };
+
+    function openModal() { document.getElementById('manual-modal').style.setProperty('display', 'flex', 'important'); }
+    function closeModal() { document.getElementById('manual-modal').style.setProperty('display', 'none', 'important'); }
+    
+    function toggleWeatherInput() {
+        const isChecked = document.getElementById('manual-weather-toggle').checked;
+        document.getElementById('manual-weather-section').style.display = isChecked ? 'flex' : 'none';
+    }
+
+    // 등명기 등질 콤보박스 변경 시 수동 입력칸 토글
+    function toggleCustomDuty() {
+        const charSelect = document.getElementById('lantern-char').value;
+        const customWrapper = document.getElementById('custom-duty-wrapper');
+        if (charSelect === 'custom') {
+            customWrapper.style.display = 'flex';
+        } else {
+            customWrapper.style.display = 'none';
+        }
+    }
+
+    // 도분초(DMS) 변환 
+    function toDMS(coordinate, isLatitude) {
+        const absolute = Math.abs(coordinate);
+        const degrees = Math.floor(absolute);
+        const minutesNotTruncated = (absolute - degrees) * 60;
+        const minutes = Math.floor(minutesNotTruncated);
+        const seconds = ((minutesNotTruncated - minutes) * 60).toFixed(1);
+        const direction = isLatitude ? (coordinate >= 0 ? "북위" : "남위") : (coordinate >= 0 ? "동경" : "서경");
+        return `${direction} ${degrees}° ${minutes}' ${seconds}"`;
+    }
+
+    // 위경도 -> 격자(NX, NY) 변환 
+    function getKmaGrid(lat, lon) {
+        const RE = 6371.00877, GRID = 5.0, SLAT1 = 30.0 * Math.PI / 180.0;
+        const SLAT2 = 60.0 * Math.PI / 180.0, OLON = 126.0 * Math.PI / 180.0, OLAT = 38.0 * Math.PI / 180.0;
+        const XO = 43, YO = 136;
+        const sn = Math.log(Math.cos(SLAT1) / Math.cos(SLAT2)) / Math.log(Math.tan(Math.PI / 4.0 + SLAT2 / 2.0) / Math.tan(Math.PI / 4.0 + SLAT1 / 2.0));
+        const sf = Math.pow(Math.tan(Math.PI / 4.0 + SLAT1 / 2.0), sn) * Math.cos(SLAT1) / sn;
+        const ro = Math.tan(Math.PI / 4.0 + OLAT / 2.0);
+        const re = RE / GRID;
+        const roo = re * sf / Math.pow(ro, sn);
+        let ra = Math.tan(Math.PI / 4.0 + (lat * Math.PI / 180.0) / 2.0);
+        ra = re * sf / Math.pow(ra, sn);
+        let theta = lon * Math.PI / 180.0 - OLON;
+        if (theta > Math.PI) theta -= 2.0 * Math.PI;
+        if (theta < -Math.PI) theta += 2.0 * Math.PI;
+        theta *= sn;
+        return { nx: Math.floor(ra * Math.sin(theta) + XO + 0.5), ny: Math.floor(roo - ra * Math.cos(theta) + YO + 0.5) };
+    }
+
+    // 초단기예보용 시간 생성
+    function getBaseDateTime() {
+        const now = new Date();
+        if (now.getMinutes() < 45) now.setHours(now.getHours() - 1);
+        return {
+            base_date: `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`,
+            base_time: `${String(now.getHours()).padStart(2, '0')}30`
+        };
+    }
+
+    // 역지오코딩 (좌표 -> 주소 변환)
+    async function getAddressFromCoords(lat, lon) {
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+            const data = await res.json();
+            if(data && data.address) {
+                const province = data.address.province || data.address.city || "";
+                const town = data.address.town || data.address.county || data.address.borough || "";
+                const village = data.address.village || data.address.suburb || "";
+                const fullName = `${province} ${town} ${village}`.trim().replace(/\s+/g, ' ');
+                return fullName ? fullName : data.display_name.split(',')[0];
+            }
+        } catch(e) { console.warn("주소 변환 API 에러", e); }
+        return null;
+    }
+
+    // GPS 연동 및 기상청 API
+    async function getLocationAndWeather() {
+        const locText = document.getElementById('location-text');
+        locText.style.display = 'block';
+        
+        if (navigator.geolocation) {
+            locText.innerHTML = "⏳ 스마트폰 GPS 좌표 취득 및 통신 중...";
+            locText.style.color = "#d97706";
+            locText.style.background = "#fef3c7";
+            locText.style.borderColor = "#fde68a";
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    let address = await getAddressFromCoords(lat, lon);
+                    let manualSelect = document.getElementById('backup-location').value;
+                    if(!address) address = manualSelect ? manualSelect : "해안가 일대 (주소 미상)";
+
+                    const coordString = `(${toDMS(lat, true)}, ${toDMS(lon, false)})`;
+
+                    if (KMA_API_KEY === "여기에_발급받은_기상청_인증키_입력하세요" || KMA_API_KEY.trim() === "") {
+                        locText.innerHTML = `
+                            <div style="font-size:1.05rem; font-weight:700; color:#1e293b; text-align:center;">📍 현재 위치: ${address}</div>
+                            <div style="text-align:center; font-size:0.85rem; color:#dc2626; margin-top:4px;">${coordString}</div>
+                            <div style="margin-top:10px; font-weight:bold; text-align:center;">⚠️ API 키 미입력 상태입니다.<br>아래 [수동 입력] 스위치를 켜주세요.</div>
+                        `;
+                        locText.style.color = "#dc2626";
+                        locText.style.background = "#fee2e2";
+                        locText.style.borderColor = "#fecaca";
+                        return;
+                    }
+
+                    locText.innerHTML = `
+                        <div style="font-size:1.05rem; font-weight:700; color:#1e293b; text-align:center;">📍 현재 위치: ${address}</div>
+                        <div style="text-align:center; font-size:0.85rem; color:#2563eb; margin-top:4px;">${coordString}</div>
+                        <div style="margin-top:10px; font-weight:bold; text-align:center;">⏳ 기상청 날씨 연동 중...</div>
+                    `;
+                    locText.style.color = "#2563eb";
+                    locText.style.background = "#dbeafe";
+                    locText.style.borderColor = "#bfdbfe";
+
+                    const grid = getKmaGrid(lat, lon);
+                    const timeInfo = getBaseDateTime();
+                    const apiUrl = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst?serviceKey=${encodeURIComponent(KMA_API_KEY)}&pageNo=1&numOfRows=50&dataType=JSON&base_date=${timeInfo.base_date}&base_time=${timeInfo.base_time}&nx=${grid.nx}&ny=${grid.ny}`;
+
+                    fetch(apiUrl)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.response && data.response.header.resultCode === "00") {
+                                const items = data.response.body.items.item;
+                                let temp = 25, sky = "1", pty = "0";
+                                
+                                items.forEach(item => {
+                                    if (item.category === "T1H") temp = parseFloat(item.fcstValue);
+                                    if (item.category === "SKY") sky = item.fcstValue;
+                                    if (item.category === "PTY") pty = item.fcstValue;
+                                });
+
+                                let weatherCoeff = 1.0; 
+                                let weatherName = "맑음";
+                                if (pty !== "0") {
+                                    weatherCoeff = 0.1; weatherName = "흐림/비/눈";
+                                } else {
+                                    if (sky === "1") { weatherCoeff = 1.0; weatherName = "맑음"; }
+                                    else if (sky === "3") { weatherCoeff = 0.5; weatherName = "구름많음"; }
+                                    else if (sky === "4") { weatherCoeff = 0.1; weatherName = "흐림"; }
+                                }
+
+                                apiWeatherData = { temperature: temp, weatherCoeff: weatherCoeff, weatherName: weatherName };
+                                locText.innerHTML = `
+                                    <div style="font-size:1.05rem; font-weight:700; color:#0f172a; text-align:center;">📍 현재 위치: ${address}</div>
+                                    <div style="text-align:center; font-size:0.85rem; color:#475569; margin-top:4px;">${coordString}</div>
+                                    <hr style="border:0; border-top:1px dashed #6ee7b7; margin:12px 0;">
+                                    <div style="text-align:center; font-size:1.05rem;">
+                                        <span style="color:#059669; font-weight:800;">✅ 기상청 자동 연동 성공:</span> 
+                                        <span style="color:#1d4ed8; font-weight:900;">${temp}℃ / ${weatherName}</span>
+                                    </div>
+                                `;
+                                locText.style.background = "#d1fae5";
+                                locText.style.borderColor = "#a7f3d0";
+                            } else {
+                                throw new Error("기상청 응답 오류");
+                            }
+                        })
+                        .catch(err => {
+                            locText.innerHTML = `
+                                <div style="font-size:1.05rem; font-weight:700; color:#1e293b; text-align:center;">📍 현재 위치: ${address}</div>
+                                <div style="text-align:center; font-size:0.85rem; color:#dc2626; margin-top:4px;">${coordString}</div>
+                                <div style="margin-top:10px; font-weight:bold; text-align:center;">⚠️ 기상청 통신 실패. [수동 입력]을 켜주세요.</div>
+                            `;
+                            locText.style.color = "#dc2626";
+                            locText.style.background = "#fee2e2";
+                            locText.style.borderColor = "#fecaca";
+                            console.error("통신 에러:", err);
+                        });
+                },
+                (error) => {
+                    locText.innerHTML = "<div style='text-align:center;'>⚠️ 위치 권한이 거부되었거나 GPS가 꺼져 있습니다.<br>수동으로 지역을 선택해주세요.</div>";
+                    locText.style.color = "#dc2626";
+                    locText.style.background = "#fee2e2";
+                    locText.style.borderColor = "#fecaca";
+                },
+                { timeout: 10000, enableHighAccuracy: true }
+            );
+        } else {
+            locText.innerHTML = "<div style='text-align:center;'>⚠️ 이 브라우저에서는 GPS 기능을 지원하지 않습니다.</div>";
+            locText.style.display = 'block';
+        }
+    }
+
+    // 메인 연산 및 진단 알고리즘
+    function executeDiagnosis() {
+        try {
+            const panelW = parseFloat(document.getElementById('panel-w').value) || 0;
+            const panelQty = parseFloat(document.getElementById('panel-qty').value) || 0;
+            const panelDir = parseFloat(document.getElementById('panel-dir').value);
+            const panelAngle = parseFloat(document.getElementById('panel-angle').value);
+            
+            const batteryAh = parseFloat(document.getElementById('battery-ah').value);
+            const measuredV = parseFloat(document.getElementById('measured-v').value);
+            const measuredA = parseFloat(document.getElementById('measured-a').value);
+            const cableSq = parseFloat(document.getElementById('cable-sq').value);
+            const cableL = parseFloat(document.getElementById('cable-l').value);
+            
+            const lanternW = parseFloat(document.getElementById('lantern-w').value);
+            
+            // 등질(점등비율) 선택값 추출 로직
+            let lanternDuty = 100;
+            let dutyText = "";
+            const charSelectEl = document.getElementById('lantern-char');
+            const charSelectVal = charSelectEl.value;
+            
+            if (charSelectVal === 'custom') {
+                lanternDuty = parseFloat(document.getElementById('lantern-duty-manual').value) || 100;
+                dutyText = `수동 기입(${lanternDuty}%)`;
+            } else {
+                lanternDuty = parseFloat(charSelectVal);
+                dutyText = charSelectEl.options[charSelectEl.selectedIndex].text;
+            }
+
+            const rtuW = parseFloat(document.getElementById('rtu-w').value) || 0;
+            const aisW = parseFloat(document.getElementById('ais-w').value) || 0;
+            const raconW = parseFloat(document.getElementById('racon-w').value) || 0;
+            
+            const nightHours = parseFloat(document.getElementById('night-hours').value) || 12;
+            const noSunDays = parseFloat(document.getElementById('no-sun-days').value) || 3;
+
+            const isControllerOn = document.getElementById('controller-status').checked;
+            const isManualWeather = document.getElementById('manual-weather-toggle').checked;
+            
+            if(!batteryAh || !measuredV || !measuredA || !cableL || !lanternW) {
+                alert("필수 수치(배터리 용량, 전압, 전류, 전선 길이, 등명기 전력)를 모두 숫자로 기입해 주세요.");
+                return;
+            }
+
+            let logHtml = "";
+
+            // [왕복 전압강하 복원]
+            const voltDrop = (35.6 * cableL * measuredA) / (1000 * cableSq);
+            logHtml += `▶ [전압강하] 왕복 선로 손실 전압 복원: +${voltDrop.toFixed(3)}V<br>`;
+
+            // [기상 및 거품전압 차감]
+            let deltaV = 0;
+            let currentTemp = 25;
+            let weatherCoeff = 1.0;
+            
+            if(isManualWeather) {
+                weatherCoeff = parseFloat(document.getElementById('manual-weather').value);
+                currentTemp = parseFloat(document.getElementById('manual-temp').value) || 25;
+                logHtml += `▶ [기상 반영] 사용자가 직접 입력한 기상 적용 (기온 ${currentTemp}℃)<br>`;
+            } else {
+                if (apiWeatherData) {
+                    weatherCoeff = apiWeatherData.weatherCoeff;
+                    currentTemp = apiWeatherData.temperature;
+                    logHtml += `▶ [기상 반영] 기상청 자동 연동 데이터 적용 (기온 ${currentTemp}℃, ${apiWeatherData.weatherName})<br>`;
+                } else {
+                    logHtml += `▶ [기상 반영] 통신 데이터가 없어 기본값(맑음/25℃)으로 강제 산출했습니다.<br>`;
+                }
+            }
+
+            if(isControllerOn && panelW > 0 && panelQty > 0) {
+                const totalCap = panelW * panelQty;
+                const tempCoeff = 1.0 + ((25 - currentTemp) * 0.005);
+                deltaV = (totalCap / 100) * 0.4 * weatherCoeff * tempCoeff * panelDir * panelAngle;
+                logHtml += `▶ [거품전압] 주간 태양광 충전 상승분 정밀 차감: -${deltaV.toFixed(3)}V<br>`;
+            } else {
+                logHtml += `▶ [거품전압] 조절기가 OFF 되어있어 차감 공식을 생략합니다 (0V).<br>`;
+            }
+
+            // [OCV 및 판정]
+            const finalOCV = measuredV + voltDrop - deltaV;
+            const sysVoltage = finalOCV < 18 ? 12 : 24;
+            logHtml += `▶ [시스템 정격] ${sysVoltage}V 배터리 시스템으로 자동 식별되었습니다.<br>`;
+
+            const statusEl = document.getElementById('res-status');
+            const dangerLimit = sysVoltage === 12 ? 11.8 : 23.6;
+            
+            if(finalOCV <= dangerLimit) {
+                statusEl.className = "status-badge status-danger";
+                statusEl.innerHTML = "⚠️ [위험] 배터리 불량, 즉각 교체 요망";
+                if(navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            } else {
+                statusEl.className = "status-badge status-safe";
+                statusEl.innerHTML = "✅ [양호] 배터리 정상, 수치 안정적";
+            }
+
+            // [겨울철 온도 보정]
+            let safetyMargin = 0.8; 
+            if (currentTemp < 25) {
+                safetyMargin = 0.8 - ((25 - currentTemp) * 0.008);
+                if (safetyMargin < 0.4) safetyMargin = 0.4; 
+                logHtml += `▶ [온도 보정] ${currentTemp}℃ 저온 환경이 반영되어 배터리 가용 효율을 ${(safetyMargin*100).toFixed(1)}%로 축소 적용합니다.<br>`;
+            }
+
+            // [부하량 산출 (등질 점등비율 적용)]
+            const lanternAvgW = lanternW * (lanternDuty / 100);
+            const sysTotalAvgW = lanternAvgW + rtuW + aisW + raconW;
+            const sysLoadAmps = sysTotalAvgW / sysVoltage;
+            const lanternLoadAmps = lanternAvgW / sysVoltage;
+
+            // [생존 시간 산출]
+            const sysTime = (batteryAh * safetyMargin) / sysLoadAmps;
+            const lanternTime = (batteryAh * safetyMargin) / lanternLoadAmps;
+
+            logHtml += `▶ [전력 부하량] 선택된 등질 [${dutyText}] 반영 야간 평균 소모 전력: ${sysTotalAvgW.toFixed(1)}W (${sysLoadAmps.toFixed(2)}A)<br>`;
+
+            // [부조일수 판정 로직] 목표 생존 시간 = (1 + 부조일수) * 야간 점등시간
+            const targetHours = (1 + noSunDays) * nightHours;
+            const isSysEnough = sysTime >= targetHours;
+
+            // 결과 표출 및 스크롤 애니메이션
+            document.getElementById('res-ocv').innerText = finalOCV.toFixed(2);
+            document.getElementById('res-sys-time').innerText = sysTime.toFixed(1);
+            document.getElementById('res-lan-time').innerText = lanternTime.toFixed(1);
+            
+            // 야간 설정시간 기준 버팀 일수 계산
+            document.getElementById('res-sys-days').innerText = `(야간 ${nightHours}시간 기준 약 ${(sysTime / nightHours).toFixed(1)}일 버팀)`;
+            document.getElementById('res-lan-days').innerText = `(야간 ${nightHours}시간 기준 약 ${(lanternTime / nightHours).toFixed(1)}일 버팀)`;
+
+            // 부조일수 판정 UI 업데이트
+            const sysEvalEl = document.getElementById('res-sys-eval');
+            if(isSysEnough) {
+                sysEvalEl.innerHTML = `<span style="color:#059669; font-weight:800;">✅ 설계 부조일수(${noSunDays}일) 충족: 용량 충분함</span>`;
+            } else {
+                sysEvalEl.innerHTML = `<span style="color:#dc2626; font-weight:800;">⚠️ 설계 부조일수(${noSunDays}일) 미달: 배터리 증설 요망</span>`;
+            }
+
+            document.getElementById('res-log').innerHTML = logHtml;
+
+            const resContainer = document.getElementById('result-container');
+            resContainer.style.display = 'block';
+            setTimeout(() => {
+                resContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }, 150);
+
+        } catch (e) {
+            alert("연산 중 오류가 발생했습니다. 입력칸에 텍스트가 섞여있지 않은지 숫자만 다시 확인해주세요.");
+            console.error(e);
+        }
+    }
+</script>
+</body>
+</html>
